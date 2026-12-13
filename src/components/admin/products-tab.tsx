@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { ImagePlus, Pencil, Plus, Trash2, X } from "lucide-react";
 
-import { ImageUploadField, readAndCompressImage } from "@/components/admin/image-upload-field";
+import { ImageUploadField } from "@/components/admin/image-upload-field";
+import { uploadCatalogImage } from "@/lib/image-upload";
 import {
   getDefaultStockForSizes,
   getTotalStock,
@@ -159,9 +160,9 @@ export function AdminProductsTab() {
     for (const file of Array.from(files)) {
       if (!file.type.startsWith("image/")) continue;
       try {
-        encoded.push(await readAndCompressImage(file));
+        encoded.push(await uploadCatalogImage(file, "products"));
       } catch {
-        // Skip unreadable image file.
+        // Skip unreadable or failed image file.
       }
     }
     if (encoded.length > 0) {

@@ -6,12 +6,7 @@ import { OrderLanguageToggle } from "@/components/order-language-toggle";
 import { SiteFooter, SiteHeader, WhatsAppButton } from "@/components/site-chrome";
 import { ORDER_COPY, useOrderLang } from "@/data/order-i18n";
 import type { Order } from "@/data/seed";
-import {
-  SIZE_EU_MAP,
-  TUNISIAN_GOVERNORATES,
-  formatDT,
-  getGovernorateLabel,
-} from "@/data/tunisia";
+import { SIZE_EU_MAP, TUNISIAN_GOVERNORATES, formatDT, getGovernorateLabel } from "@/data/tunisia";
 import { RouterLink } from "@/lib/site-router";
 import { useStudioStore } from "@/lib/store";
 import { usePageMeta } from "@/lib/use-page-meta";
@@ -48,7 +43,7 @@ export default function CheckoutPage() {
     setAddress((v) => v || currentUser.address || "");
   }, [currentUser]);
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (cart.length === 0) {
       setError(t.emptyCartError);
@@ -60,19 +55,23 @@ export default function CheckoutPage() {
     }
 
     setError("");
-    const order = placeOrder({
-      customer: {
-        fullName,
-        email,
-        phone,
-        governorate,
-        address,
-        notes,
-      },
-      items: cart,
-      clearCartAfter: true,
-    });
-    setPlacedOrder(order);
+    try {
+      const order = await placeOrder({
+        customer: {
+          fullName,
+          email,
+          phone,
+          governorate,
+          address,
+          notes,
+        },
+        items: cart,
+        clearCartAfter: true,
+      });
+      setPlacedOrder(order);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t.validationError);
+    }
   }
 
   return (
@@ -100,7 +99,9 @@ export default function CheckoutPage() {
                     </p>
                     <h1
                       className={
-                        isAr ? "text-3xl md:text-4xl font-bold mt-2" : "font-display text-4xl md:text-5xl mt-2"
+                        isAr
+                          ? "text-3xl md:text-4xl font-bold mt-2"
+                          : "font-display text-4xl md:text-5xl mt-2"
                       }
                     >
                       {t.thanksPrefix}, {placedOrder.customer.fullName}.
@@ -113,7 +114,8 @@ export default function CheckoutPage() {
                       {t.confirmedBodyMid}{" "}
                       <strong className="font-mono">{formatDT(placedOrder.total, lang)}</strong>{" "}
                       {t.confirmedBodyTo}{" "}
-                      <strong>{getGovernorateLabel(placedOrder.customer.governorate, lang)}</strong>.
+                      <strong>{getGovernorateLabel(placedOrder.customer.governorate, lang)}</strong>
+                      .
                     </p>
                   </div>
                 </div>
@@ -123,7 +125,9 @@ export default function CheckoutPage() {
               <div className="border border-border/70 bg-background/60 p-5 space-y-3 text-sm">
                 <div
                   className={
-                    isAr ? "text-xs font-semibold text-muted-foreground" : "eyebrow text-muted-foreground"
+                    isAr
+                      ? "text-xs font-semibold text-muted-foreground"
+                      : "eyebrow text-muted-foreground"
                   }
                 >
                   {t.summaryHeading}
@@ -201,10 +205,22 @@ export default function CheckoutPage() {
             <>
               <div className="mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div>
-                  <p className={isAr ? "text-xs font-semibold text-muted-foreground" : "eyebrow text-muted-foreground"}>
+                  <p
+                    className={
+                      isAr
+                        ? "text-xs font-semibold text-muted-foreground"
+                        : "eyebrow text-muted-foreground"
+                    }
+                  >
                     {t.checkoutEyebrow}
                   </p>
-                  <h1 className={isAr ? "text-4xl md:text-5xl font-bold mt-2" : "font-display text-5xl md:text-6xl mt-2"}>
+                  <h1
+                    className={
+                      isAr
+                        ? "text-4xl md:text-5xl font-bold mt-2"
+                        : "font-display text-5xl md:text-6xl mt-2"
+                    }
+                  >
                     {t.checkoutTitle}
                   </h1>
                 </div>
@@ -221,8 +237,7 @@ export default function CheckoutPage() {
                     </RouterLink>
                   ) : (
                     <p className="text-xs text-muted-foreground">
-                      {t.signedInAs}{" "}
-                      <strong className="text-foreground">{currentUser.name}</strong>
+                      {t.signedInAs} <strong className="text-foreground">{currentUser.name}</strong>
                     </p>
                   )}
                 </div>
@@ -235,7 +250,9 @@ export default function CheckoutPage() {
                   className="lg:col-span-7 border border-border/70 bg-secondary/30 p-6 md:p-8 space-y-6"
                 >
                   <div>
-                    <p className={isAr ? "text-xs font-semibold text-accent" : "eyebrow text-accent"}>
+                    <p
+                      className={isAr ? "text-xs font-semibold text-accent" : "eyebrow text-accent"}
+                    >
                       {t.deliveryEyebrow}
                     </p>
                     <h2 className={isAr ? "text-2xl font-bold mt-2" : "font-display text-3xl mt-2"}>
@@ -245,7 +262,13 @@ export default function CheckoutPage() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <label className="space-y-1.5 sm:col-span-2">
-                      <span className={isAr ? "text-xs font-medium text-muted-foreground" : "eyebrow text-[10px] text-muted-foreground"}>
+                      <span
+                        className={
+                          isAr
+                            ? "text-xs font-medium text-muted-foreground"
+                            : "eyebrow text-[10px] text-muted-foreground"
+                        }
+                      >
                         {t.fullNameLabel}
                       </span>
                       <input
@@ -259,7 +282,13 @@ export default function CheckoutPage() {
                     </label>
 
                     <label className="space-y-1.5">
-                      <span className={isAr ? "text-xs font-medium text-muted-foreground" : "eyebrow text-[10px] text-muted-foreground"}>
+                      <span
+                        className={
+                          isAr
+                            ? "text-xs font-medium text-muted-foreground"
+                            : "eyebrow text-[10px] text-muted-foreground"
+                        }
+                      >
                         {t.phoneLabel}
                       </span>
                       <input
@@ -274,7 +303,13 @@ export default function CheckoutPage() {
                     </label>
 
                     <label className="space-y-1.5">
-                      <span className={isAr ? "text-xs font-medium text-muted-foreground" : "eyebrow text-[10px] text-muted-foreground"}>
+                      <span
+                        className={
+                          isAr
+                            ? "text-xs font-medium text-muted-foreground"
+                            : "eyebrow text-[10px] text-muted-foreground"
+                        }
+                      >
                         {t.emailLabel}
                       </span>
                       <input
@@ -288,7 +323,13 @@ export default function CheckoutPage() {
                     </label>
 
                     <label className="space-y-1.5">
-                      <span className={isAr ? "text-xs font-medium text-muted-foreground" : "eyebrow text-[10px] text-muted-foreground"}>
+                      <span
+                        className={
+                          isAr
+                            ? "text-xs font-medium text-muted-foreground"
+                            : "eyebrow text-[10px] text-muted-foreground"
+                        }
+                      >
                         {t.governorateLabel}
                       </span>
                       <select
@@ -305,7 +346,13 @@ export default function CheckoutPage() {
                     </label>
 
                     <label className="space-y-1.5">
-                      <span className={isAr ? "text-xs font-medium text-muted-foreground" : "eyebrow text-[10px] text-muted-foreground"}>
+                      <span
+                        className={
+                          isAr
+                            ? "text-xs font-medium text-muted-foreground"
+                            : "eyebrow text-[10px] text-muted-foreground"
+                        }
+                      >
                         {t.addressLabel}
                       </span>
                       <input
@@ -319,7 +366,13 @@ export default function CheckoutPage() {
                     </label>
 
                     <label className="space-y-1.5 sm:col-span-2">
-                      <span className={isAr ? "text-xs font-medium text-muted-foreground" : "eyebrow text-[10px] text-muted-foreground"}>
+                      <span
+                        className={
+                          isAr
+                            ? "text-xs font-medium text-muted-foreground"
+                            : "eyebrow text-[10px] text-muted-foreground"
+                        }
+                      >
                         {t.notesLabel}
                       </span>
                       <textarea

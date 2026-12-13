@@ -50,6 +50,8 @@ export default function AccountPage() {
   const [regGov, setRegGov] = useState("Tunis");
   const [regAddress, setRegAddress] = useState("");
   const [authError, setAuthError] = useState("");
+  const [authNotice, setAuthNotice] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
 
   // Profile editor state
   const [profName, setProfName] = useState(currentUser?.name ?? "");
@@ -91,31 +93,46 @@ export default function AccountPage() {
     [products, wishlist],
   );
 
-  function handleLoginSubmit(e: React.FormEvent) {
+  async function handleLoginSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const res = login(loginEmail, loginPassword);
-    if (!res.ok) {
-      setAuthError(res.error);
-      return;
-    }
     setAuthError("");
+    setAuthNotice("");
+    setAuthBusy(true);
+    try {
+      const res = await login(loginEmail, loginPassword);
+      if (!res.ok) {
+        setAuthError(res.error);
+        return;
+      }
+    } finally {
+      setAuthBusy(false);
+    }
   }
 
-  function handleRegisterSubmit(e: React.FormEvent) {
+  async function handleRegisterSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const res = register({
-      name: regName,
-      email: regEmail,
-      password: regPassword,
-      phone: regPhone,
-      governorate: regGov,
-      address: regAddress,
-    });
-    if (!res.ok) {
-      setAuthError(res.error);
-      return;
-    }
     setAuthError("");
+    setAuthNotice("");
+    setAuthBusy(true);
+    try {
+      const res = await register({
+        name: regName,
+        email: regEmail,
+        password: regPassword,
+        phone: regPhone,
+        governorate: regGov,
+        address: regAddress,
+      });
+      if (!res.ok) {
+        setAuthError(res.error);
+        return;
+      }
+      if (res.notice) {
+        setAuthNotice(res.notice);
+      }
+    } finally {
+      setAuthBusy(false);
+    }
   }
 
   function handleSaveProfile(e: React.FormEvent) {
@@ -224,12 +241,14 @@ export default function AccountPage() {
                     </label>
 
                     {authError ? <p className="text-xs text-red-300">{authError}</p> : null}
+                    {authNotice ? <p className="text-xs text-emerald-300">{authNotice}</p> : null}
 
                     <button
                       type="submit"
-                      className="w-full bg-primary text-primary-foreground py-3.5 eyebrow hover:bg-accent hover:text-accent-foreground transition mt-2"
+                      disabled={authBusy}
+                      className="w-full bg-primary text-primary-foreground py-3.5 eyebrow hover:bg-accent hover:text-accent-foreground transition mt-2 disabled:opacity-60"
                     >
-                      Connexion
+                      {authBusy ? "Connexion..." : "Connexion"}
                     </button>
                   </form>
                 ) : (
@@ -269,7 +288,7 @@ export default function AccountPage() {
                           type="password"
                           value={regPassword}
                           onChange={(e) => setRegPassword(e.target.value)}
-                          placeholder="4+ caractères"
+                          placeholder="6+ caractères"
                           className={inputClass}
                           required
                         />
@@ -318,12 +337,14 @@ export default function AccountPage() {
                     </div>
 
                     {authError ? <p className="text-xs text-red-300">{authError}</p> : null}
+                    {authNotice ? <p className="text-xs text-emerald-300">{authNotice}</p> : null}
 
                     <button
                       type="submit"
-                      className="w-full bg-primary text-primary-foreground py-3.5 eyebrow hover:bg-accent hover:text-accent-foreground transition"
+                      disabled={authBusy}
+                      className="w-full bg-primary text-primary-foreground py-3.5 eyebrow hover:bg-accent hover:text-accent-foreground transition disabled:opacity-60"
                     >
-                      Créer mon compte
+                      {authBusy ? "Création..." : "Créer mon compte"}
                     </button>
                   </form>
                 )}

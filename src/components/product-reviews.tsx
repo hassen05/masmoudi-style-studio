@@ -44,24 +44,28 @@ export function ProductReviews({ productId }: { productId: string }) {
   const [comment, setComment] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!authorName.trim() || !comment.trim()) return;
 
-    addReview({
-      productId,
-      authorName,
-      city,
-      rating,
-      title: title.trim() || "Avis client",
-      comment,
-    });
+    try {
+      await addReview({
+        productId,
+        authorName,
+        city,
+        rating,
+        title: title.trim() || "Avis client",
+        comment,
+      });
 
-    setTitle("");
-    setComment("");
-    setRating(5);
-    setSubmitted(true);
-    window.setTimeout(() => setSubmitted(false), 3500);
+      setTitle("");
+      setComment("");
+      setRating(5);
+      setSubmitted(true);
+      window.setTimeout(() => setSubmitted(false), 3500);
+    } catch (err) {
+      console.error("Failed to submit review:", err);
+    }
   }
 
   return (

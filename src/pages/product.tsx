@@ -176,7 +176,7 @@ export default function ProductPage({ productId }: { productId: string }) {
     );
   }
 
-  function handleExpressCodOrder(e: React.FormEvent) {
+  async function handleExpressCodOrder(e: React.FormEvent) {
     e.preventDefault();
     if (!product) return;
     if (!fullName.trim() || !phone.trim() || !address.trim()) {
@@ -184,30 +184,34 @@ export default function ProductPage({ productId }: { productId: string }) {
       return;
     }
     setFormError("");
-    const order = placeOrder({
-      customer: {
-        fullName,
-        phone,
-        email: currentUser?.email,
-        governorate,
-        address,
-        notes,
-      },
-      items: [
-        {
-          productId: product.id,
-          name: product.name,
-          image: activeImage,
-          price: product.price,
-          oldPrice: product.oldPrice,
-          color: selectedColor || "Unique",
-          size: selectedSize || "M",
-          quantity,
+    try {
+      const order = await placeOrder({
+        customer: {
+          fullName,
+          phone,
+          email: currentUser?.email,
+          governorate,
+          address,
+          notes,
         },
-      ],
-      clearCartAfter: false,
-    });
-    setConfirmedOrder(order);
+        items: [
+          {
+            productId: product.id,
+            name: product.name,
+            image: activeImage,
+            price: product.price,
+            oldPrice: product.oldPrice,
+            color: selectedColor || "Unique",
+            size: selectedSize || "M",
+            quantity,
+          },
+        ],
+        clearCartAfter: false,
+      });
+      setConfirmedOrder(order);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : t.validationError);
+    }
   }
 
   return (
@@ -492,10 +496,20 @@ export default function ProductPage({ productId }: { productId: string }) {
                     <div className="flex items-start gap-3">
                       <CheckCircle2 className="h-6 w-6 text-emerald-400 shrink-0 mt-0.5" />
                       <div>
-                        <p className={isAr ? "text-xs font-semibold text-emerald-300" : "eyebrow text-emerald-300"}>
+                        <p
+                          className={
+                            isAr
+                              ? "text-xs font-semibold text-emerald-300"
+                              : "eyebrow text-emerald-300"
+                          }
+                        >
                           {t.confirmedEyebrow}
                         </p>
-                        <h2 className={isAr ? "text-2xl font-bold mt-1" : "font-display text-3xl mt-1"}>
+                        <h2
+                          className={
+                            isAr ? "text-2xl font-bold mt-1" : "font-display text-3xl mt-1"
+                          }
+                        >
                           {t.thanksPrefix} {confirmedOrder.customer.fullName}
                         </h2>
                         <p className="mt-2 text-sm text-foreground/80 leading-relaxed">
@@ -543,10 +557,20 @@ export default function ProductPage({ productId }: { productId: string }) {
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <p className={isAr ? "text-xs font-semibold text-accent" : "eyebrow text-accent"}>
+                      <p
+                        className={
+                          isAr ? "text-xs font-semibold text-accent" : "eyebrow text-accent"
+                        }
+                      >
                         {t.expressEyebrow}
                       </p>
-                      <h2 className={isAr ? "text-2xl font-bold mt-1" : "font-display text-2xl md:text-3xl mt-1"}>
+                      <h2
+                        className={
+                          isAr
+                            ? "text-2xl font-bold mt-1"
+                            : "font-display text-2xl md:text-3xl mt-1"
+                        }
+                      >
                         {t.expressTitle}
                       </h2>
                     </div>
@@ -560,7 +584,13 @@ export default function ProductPage({ productId }: { productId: string }) {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <label className="space-y-1.5">
-                      <span className={isAr ? "text-xs font-medium text-muted-foreground" : "eyebrow text-[10px] text-muted-foreground"}>
+                      <span
+                        className={
+                          isAr
+                            ? "text-xs font-medium text-muted-foreground"
+                            : "eyebrow text-[10px] text-muted-foreground"
+                        }
+                      >
                         {t.fullNameLabel}
                       </span>
                       <input
@@ -574,7 +604,13 @@ export default function ProductPage({ productId }: { productId: string }) {
                     </label>
 
                     <label className="space-y-1.5">
-                      <span className={isAr ? "text-xs font-medium text-muted-foreground" : "eyebrow text-[10px] text-muted-foreground"}>
+                      <span
+                        className={
+                          isAr
+                            ? "text-xs font-medium text-muted-foreground"
+                            : "eyebrow text-[10px] text-muted-foreground"
+                        }
+                      >
                         {t.phoneLabel}
                       </span>
                       <input
@@ -589,7 +625,13 @@ export default function ProductPage({ productId }: { productId: string }) {
                     </label>
 
                     <label className="space-y-1.5">
-                      <span className={isAr ? "text-xs font-medium text-muted-foreground" : "eyebrow text-[10px] text-muted-foreground"}>
+                      <span
+                        className={
+                          isAr
+                            ? "text-xs font-medium text-muted-foreground"
+                            : "eyebrow text-[10px] text-muted-foreground"
+                        }
+                      >
                         {t.governorateLabel}
                       </span>
                       <select
@@ -606,7 +648,13 @@ export default function ProductPage({ productId }: { productId: string }) {
                     </label>
 
                     <label className="space-y-1.5">
-                      <span className={isAr ? "text-xs font-medium text-muted-foreground" : "eyebrow text-[10px] text-muted-foreground"}>
+                      <span
+                        className={
+                          isAr
+                            ? "text-xs font-medium text-muted-foreground"
+                            : "eyebrow text-[10px] text-muted-foreground"
+                        }
+                      >
                         {t.addressLabel}
                       </span>
                       <input
@@ -620,7 +668,13 @@ export default function ProductPage({ productId }: { productId: string }) {
                     </label>
 
                     <label className="space-y-1.5 sm:col-span-2">
-                      <span className={isAr ? "text-xs font-medium text-muted-foreground" : "eyebrow text-[10px] text-muted-foreground"}>
+                      <span
+                        className={
+                          isAr
+                            ? "text-xs font-medium text-muted-foreground"
+                            : "eyebrow text-[10px] text-muted-foreground"
+                        }
+                      >
                         {t.notesLabel}
                       </span>
                       <input
@@ -635,7 +689,13 @@ export default function ProductPage({ productId }: { productId: string }) {
 
                   {/* Live Order Summary */}
                   <div className="border border-border/70 bg-background/60 p-4 space-y-2 text-sm">
-                    <div className={isAr ? "text-xs font-semibold text-muted-foreground mb-2" : "eyebrow text-[10px] text-muted-foreground mb-2"}>
+                    <div
+                      className={
+                        isAr
+                          ? "text-xs font-semibold text-muted-foreground mb-2"
+                          : "eyebrow text-[10px] text-muted-foreground mb-2"
+                      }
+                    >
                       {t.summaryHeading}
                     </div>
                     <div className="flex justify-between gap-4 text-foreground/85">
@@ -667,7 +727,10 @@ export default function ProductPage({ productId }: { productId: string }) {
                   {/* Quantity + COD Submit + Add to Cart */}
                   <div className="space-y-2.5">
                     <div className="flex items-stretch gap-3">
-                      <div dir="ltr" className="flex items-center border border-border/80 bg-background">
+                      <div
+                        dir="ltr"
+                        className="flex items-center border border-border/80 bg-background"
+                      >
                         <button
                           type="button"
                           onClick={() => setQuantity((q) => Math.max(1, q - 1))}

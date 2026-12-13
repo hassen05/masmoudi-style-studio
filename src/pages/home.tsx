@@ -556,14 +556,18 @@ function Guarantees() {
 }
 
 function Newsletter() {
+  const { subscribeNewsletter } = useStudioStore();
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!email.trim()) return;
-    setSubscribed(true);
-    setEmail("");
+    const res = await subscribeNewsletter(email);
+    if (res.ok) {
+      setSubscribed(true);
+      setEmail("");
+    }
   }
 
   return (

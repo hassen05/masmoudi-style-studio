@@ -1,65 +1,22 @@
 import { useId, useRef, useState } from "react";
 import { ImagePlus, Trash2, Upload } from "lucide-react";
 
+import { uploadCatalogImage } from "@/lib/image-upload";
+
 type ImageUploadFieldProps = {
   label: string;
   value: string;
   onChange: (nextValue: string) => void;
   required?: boolean;
+  folder?: string;
 };
-
-export async function readAndCompressImage(file: File): Promise<string> {
-  const dataUrl = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result ?? ""));
-    reader.onerror = () => reject(new Error("Impossible de lire le fichier."));
-    reader.readAsDataURL(file);
-  });
-
-  return new Promise<string>((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      const maxDim = 900;
-      let width = img.naturalWidth || img.width;
-      let height = img.naturalHeight || img.height;
-
-      if (width > maxDim || height > maxDim) {
-        if (width >= height) {
-          height = Math.round((height * maxDim) / width);
-          width = maxDim;
-        } else {
-          width = Math.round((width * maxDim) / height);
-          height = maxDim;
-        }
-      }
-
-      const canvas = document.createElement("canvas");
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) {
-        resolve(dataUrl);
-        return;
-      }
-
-      ctx.drawImage(img, 0, 0, width, height);
-      try {
-        const compressed = canvas.toDataURL("image/jpeg", 0.82);
-        resolve(compressed);
-      } catch {
-        resolve(dataUrl);
-      }
-    };
-    img.onerror = () => resolve(dataUrl);
-    img.src = dataUrl;
-  });
-}
 
 export function ImageUploadField({
   label,
   value,
   onChange,
   required = false,
+  folder = "catalog",
 }: ImageUploadFieldProps) {
   const inputId = useId();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -77,10 +34,10 @@ export function ImageUploadField({
     setError("");
     setUploading(true);
     try {
-      const encoded = await readAndCompressImage(file);
-      onChange(encoded);
-    } catch {
-      setError("Erreur lors du chargement de l'image.");
+      const publicUrl = await uploadCatalogImage(file, folder);
+      onChange(publicUrl);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Erreur lors du téléversement de l'image.");
     } finally {
       setUploading(false);
       if (fileInputRef.current) {
