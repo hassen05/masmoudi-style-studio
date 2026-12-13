@@ -1,7 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import {
   CheckCircle2,
-  CloudUpload,
   Download,
   FolderTree,
   LayoutDashboard,
@@ -56,8 +55,6 @@ export default function AdminPage() {
     reviews,
     users,
     updateUserRole,
-    bundledAssetCount,
-    migrateBundledImagesToStorage,
     exportBackupJson,
     importBackupJson,
     resetAllDemoData,
@@ -67,14 +64,6 @@ export default function AdminPage() {
   const [orderStatusFilter, setOrderStatusFilter] = useState<OrderStatus | "all">("all");
   const [orderQuery, setOrderQuery] = useState("");
   const [backupNotice, setBackupNotice] = useState<{ ok: boolean; text: string } | null>(null);
-  const [migratingImages, setMigratingImages] = useState(false);
-  const [migrationProgress, setMigrationProgress] = useState<{
-    done: number;
-    total: number;
-  } | null>(null);
-  const [migrationNotice, setMigrationNotice] = useState<{ ok: boolean; text: string } | null>(
-    null,
-  );
   const backupInputRef = useRef<HTMLInputElement>(null);
 
   // Clean admin gate (no pre-filled credentials exposed)
@@ -128,31 +117,6 @@ export default function AdminPage() {
     if (res.user.role !== "admin") {
       setLoginError("Ce compte n'a pas les droits administrateur.");
       return;
-    }
-  }
-
-  async function handleMigrateImages() {
-    setMigratingImages(true);
-    setMigrationNotice(null);
-    setMigrationProgress({ done: 0, total: bundledAssetCount });
-    try {
-      const res = await migrateBundledImagesToStorage((done, total) => {
-        setMigrationProgress({ done, total });
-      });
-      if (res.ok) {
-        setMigrationNotice({
-          ok: true,
-          text: `${res.uploaded} image(s) transférée(s) vers Supabase Storage (catalog-images).`,
-        });
-      } else {
-        setMigrationNotice({
-          ok: false,
-          text: res.error || "Erreur lors de la migration vers Supabase Storage.",
-        });
-      }
-    } finally {
-      setMigratingImages(false);
-      setMigrationProgress(null);
     }
   }
 
@@ -363,51 +327,6 @@ export default function AdminPage() {
                       <p className="text-[11px] text-muted-foreground mt-1">Comptes →</p>
                     </button>
                   </div>
-
-                  {/* Supabase Storage Image Migration Strip (auto-hides once complete) */}
-                  {bundledAssetCount > 0 || migrationNotice ? (
-                    <div className="border border-accent/40 bg-accent/10 p-5 md:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                      <div>
-                        <p className="eyebrow text-accent">— Supabase Storage</p>
-                        <h2 className="font-display text-2xl md:text-3xl mt-1">
-                          {bundledAssetCount > 0
-                            ? `${bundledAssetCount} photos locales à migrer vers le cloud`
-                            : "Toutes les photos du catalogue sont sur Supabase Storage"}
-                        </h2>
-                        <p className="text-xs text-foreground/75 mt-1">
-                          {bundledAssetCount > 0
-                            ? "Transférez les photos initiales du catalogue dans le bucket catalog-images et mettez à jour toutes les fiches produits et catégories en un clic."
-                            : "Chaque produit et catégorie pointe désormais vers une URL publique Supabase Storage."}
-                        </p>
-                        {migrationNotice ? (
-                          <p
-                            className={`mt-2 inline-flex items-center gap-1.5 text-xs ${
-                              migrationNotice.ok ? "text-emerald-300" : "text-red-300"
-                            }`}
-                          >
-                            {migrationNotice.ok ? <CheckCircle2 className="h-3.5 w-3.5" /> : null}
-                            <span>{migrationNotice.text}</span>
-                          </p>
-                        ) : null}
-                      </div>
-
-                      {bundledAssetCount > 0 ? (
-                        <button
-                          type="button"
-                          disabled={migratingImages}
-                          onClick={() => void handleMigrateImages()}
-                          className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-5 py-3 eyebrow text-[10px] hover:bg-accent hover:text-accent-foreground transition shrink-0 disabled:opacity-60"
-                        >
-                          <CloudUpload className="h-3.5 w-3.5" />
-                          <span>
-                            {migratingImages && migrationProgress
-                              ? `Transfert ${migrationProgress.done}/${migrationProgress.total}...`
-                              : "Migrer vers Supabase Storage"}
-                          </span>
-                        </button>
-                      ) : null}
-                    </div>
-                  ) : null}
 
                   {/* JSON Backup & Export Strip */}
                   <div className="border border-border/80 bg-secondary/25 p-5 md:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">

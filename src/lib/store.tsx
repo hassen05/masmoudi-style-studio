@@ -11,9 +11,6 @@ import {
 } from "react";
 
 import {
-  SEED_CATEGORIES,
-  SEED_PRODUCTS,
-  SEED_REVIEWS,
   getDefaultStockForSizes,
   type CartItem,
   type Category,
@@ -27,13 +24,7 @@ import {
   type UserRole,
 } from "@/data/seed";
 import { FREE_SHIPPING_THRESHOLD_DT, SHIPPING_FEE_DT, slugify } from "@/data/tunisia";
-import {
-  BUNDLED_ASSETS,
-  getBundledAssetKey,
-  resolveAssetUrl,
-  serializeAssetUrl,
-} from "@/lib/asset-resolver";
-import { CATALOG_IMAGES_BUCKET, supabase } from "@/lib/supabase";
+import { supabase } from "@/lib/supabase";
 
 const LOCAL_KEYS = {
   cart: "marco-benucci:v5:cart",
@@ -169,7 +160,7 @@ function mapCategoryFromDb(row: DbCategoryRow): Category {
     name: row.name,
     tagline: row.tagline ?? "",
     description: row.description ?? "",
-    image: resolveAssetUrl(row.image),
+    image: row.image ?? "",
     featured: Boolean(row.featured),
   };
 }
@@ -178,12 +169,10 @@ function mapProductFromDb(row: DbProductRow): Product {
   const colors = Array.isArray(row.colors)
     ? row.colors.map((c) => ({
         ...c,
-        image: c.image ? resolveAssetUrl(c.image) : undefined,
+        image: c.image || undefined,
       }))
     : [];
-  const gallery = Array.isArray(row.gallery)
-    ? row.gallery.map((img) => resolveAssetUrl(img)).filter(Boolean)
-    : [];
+  const gallery = Array.isArray(row.gallery) ? row.gallery.filter(Boolean) : [];
   const sizes = Array.isArray(row.sizes) ? row.sizes : ["S", "M", "L", "XL"];
 
   return normalizeProductStock({
@@ -197,8 +186,8 @@ function mapProductFromDb(row: DbProductRow): Product {
     description: row.description ?? "",
     details: Array.isArray(row.details) ? row.details : [],
     modelNote: row.model_note ?? undefined,
-    image: resolveAssetUrl(row.image),
-    hoverImage: row.hover_image ? resolveAssetUrl(row.hover_image) : undefined,
+    image: row.image ?? "",
+    hoverImage: row.hover_image || undefined,
     gallery,
     colors,
     sizes,
@@ -221,13 +210,10 @@ function mapProductToDb(product: Product) {
     description: product.description,
     details: product.details,
     model_note: product.modelNote ?? null,
-    image: serializeAssetUrl(product.image),
-    hover_image: product.hoverImage ? serializeAssetUrl(product.hoverImage) : null,
-    gallery: product.gallery.map((img) => serializeAssetUrl(img)),
-    colors: product.colors.map((c) => ({
-      ...c,
-      image: c.image ? serializeAssetUrl(c.image) : undefined,
-    })),
+    image: product.image,
+    hover_image: product.hoverImage ?? null,
+    gallery: product.gallery,
+    colors: product.colors,
     sizes: product.sizes,
     stock_by_size: product.stockBySize ?? getDefaultStockForSizes(product.sizes, product.inStock),
     featured: product.featured,
@@ -257,7 +243,7 @@ function mapOrderFromDb(row: DbOrderRow): Order {
         price: Number(item.price),
         oldPrice:
           item.oldPrice !== undefined && item.oldPrice !== null ? Number(item.oldPrice) : undefined,
-        image: resolveAssetUrl(item.image),
+        image: item.image ?? "",
       }))
     : [];
   return {
@@ -287,7 +273,7 @@ function mapRpcOrder(raw: Record<string, unknown>): Order {
       price: Number(item.price),
       oldPrice:
         item.oldPrice !== undefined && item.oldPrice !== null ? Number(item.oldPrice) : undefined,
-      image: resolveAssetUrl(item.image),
+      image: item.image ?? "",
     })),
     subtotal: Number(raw.subtotal),
     shippingFee: Number(raw.shippingFee),
@@ -424,10 +410,6 @@ export type StudioStoreValue = {
   subscribeNewsletter: (email: string) => Promise<{ ok: boolean; error?: string }>;
 
   // Backup & Maintenance
-  bundledAssetCount: number;
-  migrateBundledImagesToStorage: (
-    onProgress?: (done: number, total: number) => void,
-  ) => Promise<{ ok: boolean; uploaded: number; error?: string }>;
   exportBackupJson: () => string;
   importBackupJson: (rawJson: string) => Promise<ImportResult>;
   resetAllDemoData: () => Promise<void>;
@@ -436,11 +418,9 @@ export type StudioStoreValue = {
 const StudioStoreContext = createContext<StudioStoreValue | null>(null);
 
 export function StudioStoreProvider({ children }: { children: ReactNode }) {
-  const [categories, setCategories] = useState<Category[]>(SEED_CATEGORIES);
-  const [products, setProducts] = useState<Product[]>(() =>
-    SEED_PRODUCTS.map(normalizeProductStock),
-  );
-  const [reviews, setReviews] = useState<Review[]>(() => SEED_REVIEWS.filter((r) => r.approved));
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [reviews, setReviews] = useState<Review[]>([]);
   const [users, setUsers] = useState<UserAccount[]>([]);
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -595,7 +575,7 @@ export function StudioStoreProvider({ children }: { children: ReactNode }) {
           name: next.name,
           tagline: next.tagline,
           description: next.description,
-          image: serializeAssetUrl(next.image),
+          image: next.image,
           featured: next.featured,
           sort_order: categories.length,
         })
@@ -618,7 +598,7 @@ export function StudioStoreProvider({ children }: { children: ReactNode }) {
       if (patch.slug !== undefined) dbPatch.slug = slugify(patch.slug);
       if (patch.tagline !== undefined) dbPatch.tagline = patch.tagline.trim();
       if (patch.description !== undefined) dbPatch.description = patch.description.trim();
-      if (patch.image !== undefined) dbPatch.image = serializeAssetUrl(patch.image.trim());
+      if (patch.image !== undefined) dbPatch.image = patch.image.trim();
       if (patch.featured !== undefined) dbPatch.featured = patch.featured;
 
       setCategories((prev) =>
@@ -709,17 +689,10 @@ export function StudioStoreProvider({ children }: { children: ReactNode }) {
       if (patch.description !== undefined) dbPatch.description = patch.description;
       if (patch.details !== undefined) dbPatch.details = patch.details;
       if (patch.modelNote !== undefined) dbPatch.model_note = patch.modelNote ?? null;
-      if (patch.image !== undefined) dbPatch.image = serializeAssetUrl(patch.image);
-      if (patch.hoverImage !== undefined)
-        dbPatch.hover_image = patch.hoverImage ? serializeAssetUrl(patch.hoverImage) : null;
-      if (patch.gallery !== undefined)
-        dbPatch.gallery = patch.gallery.map((img) => serializeAssetUrl(img));
-      if (patch.colors !== undefined) {
-        dbPatch.colors = patch.colors.map((c) => ({
-          ...c,
-          image: c.image ? serializeAssetUrl(c.image) : undefined,
-        }));
-      }
+      if (patch.image !== undefined) dbPatch.image = patch.image;
+      if (patch.hoverImage !== undefined) dbPatch.hover_image = patch.hoverImage || null;
+      if (patch.gallery !== undefined) dbPatch.gallery = patch.gallery;
+      if (patch.colors !== undefined) dbPatch.colors = patch.colors;
       if (patch.sizes !== undefined) dbPatch.sizes = patch.sizes;
       if (patch.stockBySize !== undefined) dbPatch.stock_by_size = patch.stockBySize;
       if (patch.featured !== undefined) dbPatch.featured = patch.featured;
@@ -995,10 +968,7 @@ export function StudioStoreProvider({ children }: { children: ReactNode }) {
         address: input.customer.address.trim(),
         notes: input.customer.notes?.trim() || undefined,
       };
-      const payloadItems = input.items.map((item) => ({
-        ...item,
-        image: serializeAssetUrl(item.image),
-      }));
+      const payloadItems = input.items.map((item) => ({ ...item }));
 
       const { data, error } = await supabase.rpc("place_cod_order", {
         p_customer: payloadCustomer,
@@ -1137,157 +1107,6 @@ export function StudioStoreProvider({ children }: { children: ReactNode }) {
     return { ok: true };
   }, []);
 
-  // --- Bundled Image Migration to Supabase Storage ---
-  const bundledAssetKeys = useMemo(() => {
-    const keys = new Set<string>();
-    const collect = (url?: string | null) => {
-      const k = getBundledAssetKey(url);
-      if (k) keys.add(k);
-    };
-
-    for (const c of categories) collect(c.image);
-    for (const p of products) {
-      collect(p.image);
-      collect(p.hoverImage);
-      for (const g of p.gallery) collect(g);
-      for (const col of p.colors) collect(col.image);
-    }
-    for (const o of orders) {
-      for (const item of o.items) collect(item.image);
-    }
-    return Array.from(keys);
-  }, [categories, products, orders]);
-
-  const migrateBundledImagesToStorage = useCallback(
-    async (
-      onProgress?: (done: number, total: number) => void,
-    ): Promise<{ ok: boolean; uploaded: number; error?: string }> => {
-      const keys = [...bundledAssetKeys];
-      if (keys.length === 0) {
-        return { ok: true, uploaded: 0 };
-      }
-
-      const uploadedUrlByKey = new Map<string, string>();
-      let done = 0;
-
-      for (const key of keys) {
-        const localUrl = BUNDLED_ASSETS[key];
-        if (!localUrl) continue;
-
-        try {
-          const response = await fetch(localUrl);
-          if (!response.ok) {
-            return {
-              ok: false,
-              uploaded: done,
-              error: `Impossible de lire l'image locale (${key}).`,
-            };
-          }
-          const blob = await response.blob();
-          const storagePath = `seed/${key}.jpg`;
-
-          const { error: uploadError } = await supabase.storage
-            .from(CATALOG_IMAGES_BUCKET)
-            .upload(storagePath, blob, {
-              contentType: blob.type || "image/jpeg",
-              cacheControl: "31536000",
-              upsert: true,
-            });
-
-          if (uploadError) {
-            return {
-              ok: false,
-              uploaded: done,
-              error: uploadError.message,
-            };
-          }
-
-          const { data } = supabase.storage.from(CATALOG_IMAGES_BUCKET).getPublicUrl(storagePath);
-          uploadedUrlByKey.set(key, data.publicUrl);
-          done += 1;
-          onProgress?.(done, keys.length);
-        } catch (err) {
-          return {
-            ok: false,
-            uploaded: done,
-            error: err instanceof Error ? err.message : "Erreur réseau pendant le transfert.",
-          };
-        }
-      }
-
-      const replaceUrl = (url?: string | null): string => {
-        const key = getBundledAssetKey(url);
-        if (key && uploadedUrlByKey.has(key)) {
-          return uploadedUrlByKey.get(key)!;
-        }
-        return serializeAssetUrl(url);
-      };
-
-      for (const cat of categories) {
-        if (!getBundledAssetKey(cat.image)) continue;
-        const { error } = await supabase
-          .from("categories")
-          .update({ image: replaceUrl(cat.image) })
-          .eq("id", cat.id);
-        if (error) return { ok: false, uploaded: done, error: error.message };
-      }
-
-      for (const prod of products) {
-        const hasBundled =
-          Boolean(getBundledAssetKey(prod.image)) ||
-          Boolean(getBundledAssetKey(prod.hoverImage)) ||
-          prod.gallery.some((g) => Boolean(getBundledAssetKey(g))) ||
-          prod.colors.some((c) => Boolean(getBundledAssetKey(c.image)));
-        if (!hasBundled) continue;
-
-        const { error } = await supabase
-          .from("products")
-          .update({
-            image: replaceUrl(prod.image),
-            hover_image: prod.hoverImage ? replaceUrl(prod.hoverImage) : null,
-            gallery: prod.gallery.map((g) => replaceUrl(g)),
-            colors: prod.colors.map((c) => ({
-              ...c,
-              image: c.image ? replaceUrl(c.image) : undefined,
-            })),
-          })
-          .eq("id", prod.id);
-        if (error) return { ok: false, uploaded: done, error: error.message };
-      }
-
-      for (const ord of orders) {
-        const hasBundled = ord.items.some((item) => Boolean(getBundledAssetKey(item.image)));
-        if (!hasBundled) continue;
-
-        const { error } = await supabase
-          .from("orders")
-          .update({
-            items: ord.items.map((item) => ({
-              ...item,
-              image: replaceUrl(item.image),
-            })),
-          })
-          .eq("id", ord.id);
-        if (error) return { ok: false, uploaded: done, error: error.message };
-      }
-
-      await fetchPublicCatalog();
-      if (currentUser) {
-        await hydrateUserSessionData(currentUser.id);
-      }
-      return { ok: true, uploaded: done };
-    },
-    [
-      bundledAssetKeys,
-      categories,
-      products,
-      orders,
-      currentUser,
-      fetchPublicCatalog,
-      hydrateUserSessionData,
-    ],
-  );
-
   // --- Backup & Maintenance ---
   const exportBackupJson = useCallback(() => {
     return JSON.stringify(
@@ -1326,7 +1145,7 @@ export function StudioStoreProvider({ children }: { children: ReactNode }) {
             name: c.name,
             tagline: c.tagline,
             description: c.description,
-            image: serializeAssetUrl(c.image),
+            image: c.image,
             featured: c.featured,
             sort_order: idx,
           }));
@@ -1427,8 +1246,6 @@ export function StudioStoreProvider({ children }: { children: ReactNode }) {
       updateReview,
       deleteReview,
       subscribeNewsletter,
-      bundledAssetCount: bundledAssetKeys.length,
-      migrateBundledImagesToStorage,
       exportBackupJson,
       importBackupJson,
       resetAllDemoData,
@@ -1475,8 +1292,6 @@ export function StudioStoreProvider({ children }: { children: ReactNode }) {
       updateReview,
       deleteReview,
       subscribeNewsletter,
-      bundledAssetKeys.length,
-      migrateBundledImagesToStorage,
       exportBackupJson,
       importBackupJson,
       resetAllDemoData,
