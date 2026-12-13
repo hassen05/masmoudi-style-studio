@@ -3,13 +3,7 @@ import { CheckCircle2, Truck } from "lucide-react";
 import type { OrderLang } from "@/data/order-i18n";
 import { FREE_SHIPPING_THRESHOLD_DT, formatDT } from "@/data/tunisia";
 
-export function FreeShippingBar({
-  subtotal,
-  lang = "fr",
-}: {
-  subtotal: number;
-  lang?: OrderLang;
-}) {
+export function FreeShippingBar({ subtotal, lang = "fr" }: { subtotal: number; lang?: OrderLang }) {
   const remaining = Math.max(0, FREE_SHIPPING_THRESHOLD_DT - subtotal);
   const progress = Math.min(100, Math.round((subtotal / FREE_SHIPPING_THRESHOLD_DT) * 100));
   const unlocked = remaining === 0 && subtotal > 0;

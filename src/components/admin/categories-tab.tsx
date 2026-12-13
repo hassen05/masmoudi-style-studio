@@ -140,12 +140,7 @@ export function AdminCategoriesTab() {
           />
         </label>
 
-        <ImageUploadField
-          label="Image de couverture"
-          value={image}
-          onChange={setImage}
-          required
-        />
+        <ImageUploadField label="Image de couverture" value={image} onChange={setImage} required />
 
         {error ? <p className="text-xs text-red-300">{error}</p> : null}
 

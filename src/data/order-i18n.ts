@@ -52,8 +52,7 @@ export const ORDER_COPY = {
     confirmOrderCta: "Confirmer la commande",
     addToCartCta: "Ajouter au panier",
     deliveryTrust: "Livraison 24/48H partout en Tunisie · Échange gratuit sous 7 jours",
-    validationError:
-      "Veuillez renseigner votre nom complet, téléphone et adresse de livraison.",
+    validationError: "Veuillez renseigner votre nom complet, téléphone et adresse de livraison.",
     emptyCartError: "Votre panier est vide.",
     confirmedEyebrow: "— Commande confirmée",
     thanksPrefix: "Merci",
@@ -94,8 +93,7 @@ export const ORDER_COPY = {
     totalCodLabel: "المجموع للدفع عند الاستلام",
     totalCheckoutLabel: "المجموع الجملي",
     codMethodTitle: "الدفع نقداً عند الاستلام (COD)",
-    codMethodDesc:
-      "لا يوجد دفع مسبق. تدفع نقداً للموزّع عند استلام طلبك خلال 24 إلى 48 ساعة.",
+    codMethodDesc: "لا يوجد دفع مسبق. تدفع نقداً للموزّع عند استلام طلبك خلال 24 إلى 48 ساعة.",
     orderNowCta: "اشتري الآن",
     confirmOrderCta: "تأكيد الطلب",
     addToCartCta: "أضف إلى السلة",

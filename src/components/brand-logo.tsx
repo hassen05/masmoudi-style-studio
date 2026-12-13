@@ -31,21 +31,14 @@ export function BrandLogo({ size = "md", showSubtitle = false, className }: Bran
   const emblemSize =
     size === "sm" ? "h-8 w-8" : size === "lg" ? "h-12 w-12" : "h-9 w-9 md:h-10 md:w-10";
   const wordmarkSize =
-    size === "sm"
-      ? "text-xl"
-      : size === "lg"
-        ? "text-3xl md:text-4xl"
-        : "text-xl md:text-2xl";
+    size === "sm" ? "text-xl" : size === "lg" ? "text-3xl md:text-4xl" : "text-xl md:text-2xl";
 
   return (
     <span className={cn("inline-flex items-center gap-3 select-none", className)}>
       <BrandEmblem className={emblemSize} />
       <span className="flex flex-col leading-none">
         <span
-          className={cn(
-            "font-display font-medium tracking-[0.06em] text-foreground",
-            wordmarkSize,
-          )}
+          className={cn("font-display font-medium tracking-[0.06em] text-foreground", wordmarkSize)}
         >
           MARCO BENUCCI<span className="text-accent">.</span>
         </span>
