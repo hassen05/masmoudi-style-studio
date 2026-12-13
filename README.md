@@ -8,7 +8,7 @@ Pure Vite SPA for the Marco Benucci menswear studio.
 npm install
 ```
 
-Requires Node.js 20.19+ for Vite 8.
+Requires Node.js 20.19+ locally; GitHub Actions uses Node 24.
 
 ## Development
 

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="10" fill="#131210" />
+  <path
+    d="M12 6H52L58 12V52L52 58H12L6 52V12L12 6Z"
+    stroke="#C29B6C"
+    stroke-width="1.5"
+    stroke-opacity="0.85"
+  />
+  <path
+    d="M14.5 9.5H49.5L54.5 14.5V49.5L49.5 54.5H14.5L9.5 49.5V14.5L14.5 9.5Z"
+    stroke="#C29B6C"
+    stroke-width="0.7"
+    stroke-opacity="0.4"
+  />
+  <!-- M monogram -->
+  <path
+    d="M15 44V21.5L23.5 34.5L32 21.5V44"
+    stroke="#F1ECE4"
+    stroke-width="2.4"
+    stroke-linecap="square"
+    stroke-linejoin="miter"
+  />
+  <!-- B monogram -->
+  <path
+    d="M36 21.5H43.5C46.8 21.5 49 23.4 49 26.4C49 28.9 47.4 30.6 44.9 31.3C47.9 32 49.8 34 49.8 37C49.8 40.7 47.1 43.2 43.2 43.2H36V21.5Z"
+    stroke="#C29B6C"
+    stroke-width="2.2"
+    stroke-linejoin="miter"
+  />
+  <path d="M36 31.6H44.4" stroke="#C29B6C" stroke-width="1.8" />
+  <!-- Top diamond accent -->
+  <path d="M32 13L34 15L32 17L30 15L32 13Z" fill="#C29B6C" />
+</svg>

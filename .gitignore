@@ -15,7 +15,8 @@ dist-ssr
 .tanstack/**
 .nitro
 *.local
-
+docs/
+data/extracted/
 # Wrangler / Cloudflare
 .wrangler/
 .dev.vars
@@ -30,3 +31,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local datasets & reference notes
+data/extracted/
+docs/belvie-tn-analysis.md
+*.parquet

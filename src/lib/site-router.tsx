@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -12,17 +13,25 @@ import {
 
 import { cn } from "@/lib/utils";
 
-export type AppRoute = "/" | "/collections" | "/admin";
-type KnownRoute = AppRoute;
+export type MatchedRoute =
+  | { name: "home" }
+  | { name: "collections" }
+  | { name: "product"; productId: string }
+  | { name: "account" }
+  | { name: "checkout" }
+  | { name: "info" }
+  | { name: "admin" }
+  | { name: "not-found" };
 
 type RouterContextValue = {
-  route: AppRoute | "not-found";
+  route: MatchedRoute;
   path: string;
-  href: (to: KnownRoute) => string;
-  navigate: (to: KnownRoute) => void;
+  search: string;
+  searchParams: URLSearchParams;
+  href: (to: string) => string;
+  navigate: (to: string) => void;
 };
 
-const ROUTES = new Set<KnownRoute>(["/", "/collections", "/admin"]);
 const BASE_PATH =
   import.meta.env.BASE_URL === "/" ? "" : import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -46,62 +55,131 @@ function normalizePath(pathname: string) {
   return nextPath || "/";
 }
 
-function routeFromPath(pathname: string): AppRoute | "not-found" {
+function matchRoute(pathname: string): MatchedRoute {
   const normalized = normalizePath(pathname);
-  return ROUTES.has(normalized as KnownRoute) ? (normalized as AppRoute) : "not-found";
-}
 
-function hrefForRoute(route: KnownRoute) {
-  if (!BASE_PATH) {
-    return route;
+  if (normalized === "/") {
+    return { name: "home" };
+  }
+  if (normalized === "/collections") {
+    return { name: "collections" };
+  }
+  if (normalized === "/account") {
+    return { name: "account" };
+  }
+  if (normalized === "/checkout") {
+    return { name: "checkout" };
+  }
+  if (normalized === "/info") {
+    return { name: "info" };
+  }
+  if (normalized === "/admin") {
+    return { name: "admin" };
+  }
+  if (normalized.startsWith("/product/")) {
+    const productId = decodeURIComponent(normalized.slice("/product/".length));
+    if (productId && !productId.includes("/")) {
+      return { name: "product", productId };
+    }
   }
 
-  return route === "/" ? `${BASE_PATH}/` : `${BASE_PATH}${route}`;
+  return { name: "not-found" };
 }
 
-function currentPathname() {
+function splitTarget(to: string): { pathname: string; search: string; hash: string } {
+  let rest = to;
+  let hash = "";
+  let search = "";
+
+  const hashIndex = rest.indexOf("#");
+  if (hashIndex >= 0) {
+    hash = rest.slice(hashIndex);
+    rest = rest.slice(0, hashIndex);
+  }
+
+  const queryIndex = rest.indexOf("?");
+  if (queryIndex >= 0) {
+    search = rest.slice(queryIndex);
+    rest = rest.slice(0, queryIndex);
+  }
+
+  const pathname = rest.startsWith("/") ? rest : `/${rest}`;
+  return { pathname, search, hash };
+}
+
+function hrefForTarget(to: string) {
+  const { pathname, search, hash } = splitTarget(to);
+  const basePrefix = !BASE_PATH
+    ? pathname
+    : pathname === "/"
+      ? `${BASE_PATH}/`
+      : `${BASE_PATH}${pathname}`;
+  return `${basePrefix}${search}${hash}`;
+}
+
+function currentLocationState() {
   if (typeof window === "undefined") {
-    return "/";
+    return { path: "/", search: "" };
   }
-
-  return window.location.pathname;
+  return {
+    path: normalizePath(window.location.pathname),
+    search: window.location.search,
+  };
 }
 
 export function SpaRouterProvider({ children }: { children: ReactNode }) {
-  const [path, setPath] = useState(() => normalizePath(currentPathname()));
+  const [location, setLocation] = useState(() => currentLocationState());
 
   useEffect(() => {
     const handlePopState = () => {
-      setPath(normalizePath(window.location.pathname));
+      setLocation(currentLocationState());
     };
 
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
+  const navigate = useCallback((to: string) => {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    const nextHref = hrefForTarget(to);
+    const { hash } = splitTarget(to);
+
+    if (
+      `${window.location.pathname}${window.location.search}${window.location.hash}` !== nextHref
+    ) {
+      window.history.pushState({}, "", nextHref);
+      setLocation(currentLocationState());
+    }
+
+    if (hash) {
+      const targetId = hash.slice(1);
+      window.requestAnimationFrame(() => {
+        const el = document.getElementById(targetId);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth" });
+        }
+      });
+    } else {
+      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+    }
+  }, []);
+
   const value = useMemo<RouterContextValue>(() => {
-    const route = routeFromPath(path);
+    const route = matchRoute(location.path);
+    const searchParams = new URLSearchParams(location.search);
 
     return {
       route,
-      path,
-      href: hrefForRoute,
-      navigate: (to: KnownRoute) => {
-        if (typeof window === "undefined") {
-          return;
-        }
-
-        const nextHref = hrefForRoute(to);
-        if (window.location.pathname === nextHref) {
-          return;
-        }
-
-        window.history.pushState({}, "", nextHref);
-        setPath(normalizePath(window.location.pathname));
-        window.scrollTo(0, 0);
-      },
+      path: location.path,
+      search: location.search,
+      searchParams,
+      href: hrefForTarget,
+      navigate,
     };
-  }, [path]);
+  }, [location.path, location.search, navigate]);
 
   return <RouterContext.Provider value={value}>{children}</RouterContext.Provider>;
 }
@@ -117,13 +195,24 @@ export function useSpaRouter() {
 }
 
 type RouterLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
-  to: KnownRoute;
+  to: string;
   activeClassName?: string;
+  exact?: boolean;
 };
 
-export function RouterLink({ to, activeClassName, className, onClick, ...props }: RouterLinkProps) {
-  const { path, href, navigate } = useSpaRouter();
-  const isActive = path === to;
+export function RouterLink({
+  to,
+  activeClassName,
+  exact = false,
+  className,
+  onClick,
+  ...props
+}: RouterLinkProps) {
+  const { path, search, href, navigate } = useSpaRouter();
+  const target = splitTarget(to);
+  const isActive = exact
+    ? path === target.pathname && search === target.search
+    : path === target.pathname && (!target.search || search === target.search);
   const { ["aria-current"]: ariaCurrent, ...restProps } = props;
 
   return (

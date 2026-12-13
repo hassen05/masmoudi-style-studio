@@ -1,18 +1,17 @@
 import { motion, useScroll, useTransform } from "motion/react";
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import { Award, CheckCircle2, RefreshCw, Star, Truck } from "lucide-react";
 
 import hero from "@/assets/hero.jpg";
-import tailoring from "@/assets/collection-lingerie.jpg";
-import denim from "@/assets/collection-nightwear.jpg";
-import knitwear from "@/assets/collection-loungewear.jpg";
 import look1 from "@/assets/lookbook-1.jpg";
 import look2 from "@/assets/lookbook-2.jpg";
 import story from "@/assets/story.jpg";
 
+import { ProductCard } from "@/components/product-card";
+import { SiteFooter, SiteHeader, WhatsAppButton } from "@/components/site-chrome";
 import { RouterLink } from "@/lib/site-router";
+import { useStudioStore } from "@/lib/store";
 import { usePageMeta } from "@/lib/use-page-meta";
-
-import { SiteHeader } from "@/components/site-chrome";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -20,38 +19,6 @@ const fadeUp = {
   hidden: { opacity: 0, y: 24 },
   show: { opacity: 1, y: 0, transition: { duration: 0.9, ease } },
 };
-
-type Collection = {
-  index: string;
-  name: string;
-  tagline: string;
-  pieces: string;
-  image: string;
-};
-
-const collections: Collection[] = [
-  {
-    index: "01",
-    name: "Tailleur",
-    tagline: "Costumes, vestes, manteaux en laine",
-    pieces: "26 pièces",
-    image: tailoring,
-  },
-  {
-    index: "02",
-    name: "Denim",
-    tagline: "Selvedge brut, vestes en cuir",
-    pieces: "14 pièces",
-    image: denim,
-  },
-  {
-    index: "03",
-    name: "Maille",
-    tagline: "Cols roulés, cardigans, pulls torsadés",
-    pieces: "18 pièces",
-    image: knitwear,
-  },
-];
 
 function Hero() {
   const ref = useRef<HTMLDivElement>(null);
@@ -69,21 +36,21 @@ function Hero() {
           width={1280}
           height={1600}
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-background/30 via-background/20 to-background" />
-        <div className="absolute inset-0 bg-gradient-to-r from-background/70 via-background/10 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-b from-background/40 via-background/20 to-background" />
+        <div className="absolute inset-0 bg-gradient-to-r from-background/75 via-background/15 to-transparent" />
       </motion.div>
 
       <motion.div
         style={{ opacity }}
-        className="relative h-full flex flex-col justify-end px-6 md:px-12 pb-16 md:pb-24"
+        className="relative h-full flex flex-col justify-end px-6 md:px-12 pb-16 md:pb-24 pt-28"
       >
         <motion.p
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease, delay: 0.4 }}
-          className="eyebrow text-foreground/70"
+          transition={{ duration: 0.8, ease, delay: 0.35 }}
+          className="eyebrow text-foreground/75"
         >
-          Collection Hiver — 2025
+          Collection Hiver — 2026
         </motion.p>
 
         <motion.h1
@@ -91,9 +58,9 @@ function Hero() {
           animate="show"
           variants={{
             hidden: {},
-            show: { transition: { staggerChildren: 0.08, delayChildren: 0.5 } },
+            show: { transition: { staggerChildren: 0.08, delayChildren: 0.45 } },
           }}
-          className="font-display text-[14vw] md:text-[9.5vw] leading-[0.95] tracking-tight mt-4 max-w-[14ch]"
+          className="font-display text-[14vw] md:text-[9.2vw] leading-[0.95] tracking-tight mt-4 max-w-[14ch]"
         >
           {["Taillé", "pour", "durer."].map((word, i) => (
             <motion.span
@@ -112,19 +79,19 @@ function Hero() {
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease, delay: 1.2 }}
+          transition={{ duration: 0.8, ease, delay: 1.0 }}
           className="mt-8 flex flex-col md:flex-row md:items-end justify-between gap-6"
         >
-          <p className="max-w-md text-foreground/70 leading-relaxed">
+          <p className="max-w-md text-foreground/75 leading-relaxed">
             Une maison tunisienne dédiée au vestiaire masculin. Tailleur, denim brut, maille lourde
-            — coupés à la main, pensés pour traverser les saisons.
+            — coupés à la main à La Marsa, livrés partout en Tunisie.
           </p>
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center gap-6">
             <RouterLink
               to="/collections"
               className="group relative inline-flex items-center gap-3 bg-primary text-primary-foreground px-7 py-4 eyebrow overflow-hidden"
             >
-              <span className="relative z-10">Découvrir</span>
+              <span className="relative z-10">Découvrir la boutique</span>
               <span className="relative z-10 transition-transform group-hover:translate-x-1">
                 →
               </span>
@@ -174,9 +141,13 @@ function Marquee() {
 }
 
 function CollectionsSection() {
+  const { categories, products } = useStudioStore();
+  const featuredCategories = categories.filter((c) => c.featured);
+  const displayCategories = featuredCategories.length > 0 ? featuredCategories : categories;
+
   return (
-    <section id="collections" className="px-6 md:px-12 py-24 md:py-36">
-      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-8 mb-16 md:mb-24">
+    <section id="collections" className="px-6 md:px-12 py-24 md:py-32">
+      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-8 mb-14 md:mb-20">
         <div>
           <motion.p
             initial={{ opacity: 0 }}
@@ -185,7 +156,7 @@ function CollectionsSection() {
             transition={{ duration: 0.6 }}
             className="eyebrow text-muted-foreground"
           >
-            — Les Collections
+            — Les Catégories
           </motion.p>
           <motion.h2
             variants={fadeUp}
@@ -194,7 +165,7 @@ function CollectionsSection() {
             viewport={{ once: true, margin: "-100px" }}
             className="font-display text-5xl md:text-7xl leading-[1] mt-4 max-w-3xl"
           >
-            Trois vestiaires, <em className="italic text-accent">une même rigueur.</em>
+            Nos vestiaires, <em className="italic text-accent">une même rigueur.</em>
           </motion.h2>
         </div>
         <p className="text-foreground/70 max-w-sm leading-relaxed">
@@ -204,44 +175,86 @@ function CollectionsSection() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
-        {collections.map((c, i) => (
-          <motion.div
-            key={c.index}
-            initial="hidden"
-            whileInView="show"
-            viewport={{ once: true, margin: "-80px" }}
-            variants={fadeUp}
-            transition={{ duration: 0.9, ease, delay: i * 0.12 }}
-            className="group block"
-          >
-            <RouterLink to="/collections" className="block">
-              <div className="relative aspect-[3/4] overflow-hidden bg-muted">
-                <img
-                  src={c.image}
-                  alt={c.name}
-                  loading="lazy"
-                  width={900}
-                  height={1100}
-                  className="h-full w-full object-cover transition-transform duration-[1400ms] ease-out group-hover:scale-105"
-                />
-                <div className="absolute top-4 left-4 eyebrow text-foreground mix-blend-difference">
-                  {c.index}
+        {displayCategories.map((c, i) => {
+          const count = products.filter((p) => p.categorySlug === c.slug).length;
+          return (
+            <motion.div
+              key={c.id}
+              initial="hidden"
+              whileInView="show"
+              viewport={{ once: true, margin: "-80px" }}
+              variants={fadeUp}
+              transition={{ duration: 0.9, ease, delay: i * 0.1 }}
+              className="group block"
+            >
+              <RouterLink
+                to={`/collections?category=${encodeURIComponent(c.slug)}`}
+                className="block"
+              >
+                <div className="relative aspect-[3/4] overflow-hidden bg-muted border border-border/50">
+                  <img
+                    src={c.image}
+                    alt={c.name}
+                    loading="lazy"
+                    width={900}
+                    height={1100}
+                    className="h-full w-full object-cover transition-transform duration-[1400ms] ease-out group-hover:scale-105"
+                  />
+                  <div className="absolute top-4 left-4 eyebrow text-foreground mix-blend-difference">
+                    {String(i + 1).padStart(2, "0")}
+                  </div>
+                  <div className="absolute bottom-4 right-4 px-3 py-1 bg-background/85 backdrop-blur-sm eyebrow border border-border/60">
+                    {count} {count > 1 ? "pièces" : "pièce"}
+                  </div>
                 </div>
-                <div className="absolute bottom-4 right-4 px-3 py-1 bg-background/85 backdrop-blur-sm eyebrow">
-                  {c.pieces}
+                <div className="flex items-end justify-between mt-5">
+                  <div>
+                    <h3 className="font-display text-3xl md:text-4xl leading-none">{c.name}</h3>
+                    <p className="text-sm text-muted-foreground mt-2">{c.tagline}</p>
+                  </div>
+                  <span className="eyebrow border-b border-foreground/40 pb-0.5 group-hover:border-foreground group-hover:text-foreground transition">
+                    Voir
+                  </span>
                 </div>
-              </div>
-              <div className="flex items-end justify-between mt-5">
-                <div>
-                  <h3 className="font-display text-3xl md:text-4xl leading-none">{c.name}</h3>
-                  <p className="text-sm text-muted-foreground mt-2">{c.tagline}</p>
-                </div>
-                <span className="eyebrow border-b border-foreground/40 pb-0.5 group-hover:border-foreground group-hover:text-foreground transition">
-                  Voir
-                </span>
-              </div>
-            </RouterLink>
-          </motion.div>
+              </RouterLink>
+            </motion.div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function FeaturedProductsSection() {
+  const { products, categories } = useStudioStore();
+  const categoryMap = new Map(categories.map((c) => [c.slug, c.name]));
+  const featured = products.filter((p) => p.featured).slice(0, 8);
+  const itemsToShow = featured.length > 0 ? featured : products.slice(0, 8);
+
+  return (
+    <section className="px-6 md:px-12 py-20 md:py-28 border-t border-border/70">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 md:mb-16">
+        <div>
+          <p className="eyebrow text-muted-foreground">— Sélection 2026</p>
+          <h2 className="font-display text-5xl md:text-6xl leading-[1] mt-4">
+            Pièces de <em className="italic text-accent">l'atelier.</em>
+          </h2>
+        </div>
+        <RouterLink
+          to="/collections"
+          className="eyebrow border-b border-foreground/40 pb-1 self-start md:self-auto hover:border-foreground hover:text-accent transition"
+        >
+          Voir toute la boutique ({products.length}) →
+        </RouterLink>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-5 md:gap-7">
+        {itemsToShow.map((product) => (
+          <ProductCard
+            key={product.id}
+            product={product}
+            categoryLabel={categoryMap.get(product.categorySlug) ?? product.categorySlug}
+          />
         ))}
       </div>
     </section>
@@ -252,7 +265,7 @@ function Lookbook() {
   return (
     <section
       id="lookbook"
-      className="px-6 md:px-12 py-24 md:py-36 bg-secondary/40 border-y border-border relative overflow-hidden"
+      className="px-6 md:px-12 py-24 md:py-32 bg-secondary/40 border-y border-border relative overflow-hidden"
     >
       <div className="grid grid-cols-12 gap-6 md:gap-10 items-end">
         <div className="col-span-12 md:col-span-5">
@@ -262,7 +275,7 @@ function Lookbook() {
             viewport={{ once: true }}
             className="eyebrow text-muted-foreground"
           >
-            — Lookbook 2025
+            — Lookbook 2026
           </motion.p>
           <motion.h2
             variants={fadeUp}
@@ -283,16 +296,12 @@ function Lookbook() {
             Photographié entre Tunis et Milan, le lookbook hiver met en avant les laines lourdes,
             les cuirs patinés et le détail d'un poignet bien coupé.
           </motion.p>
-          <motion.a
-            href="#"
-            variants={fadeUp}
-            initial="hidden"
-            whileInView="show"
-            viewport={{ once: true }}
-            className="inline-flex items-center gap-3 mt-10 eyebrow border-b border-foreground/40 pb-1 hover:border-foreground"
+          <RouterLink
+            to="/collections"
+            className="inline-flex items-center gap-3 mt-10 eyebrow border-b border-foreground/40 pb-1 hover:border-foreground hover:text-accent transition"
           >
-            Feuilleter le lookbook <span>→</span>
-          </motion.a>
+            Explorer la collection <span>→</span>
+          </RouterLink>
         </div>
 
         <div className="col-span-12 md:col-span-7 grid grid-cols-2 gap-4 md:gap-6">
@@ -301,11 +310,11 @@ function Lookbook() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-80px" }}
             transition={{ duration: 1, ease }}
-            className="aspect-[4/5] overflow-hidden mt-12"
+            className="aspect-[4/5] overflow-hidden mt-12 border border-border/50"
           >
             <img
               src={look1}
-              alt=""
+              alt="Lookbook Marco Benucci 01"
               loading="lazy"
               width={800}
               height={1000}
@@ -317,11 +326,11 @@ function Lookbook() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-80px" }}
             transition={{ duration: 1, ease, delay: 0.15 }}
-            className="aspect-[4/5] overflow-hidden"
+            className="aspect-[4/5] overflow-hidden border border-border/50"
           >
             <img
               src={look2}
-              alt=""
+              alt="Lookbook Marco Benucci 02"
               loading="lazy"
               width={800}
               height={1000}
@@ -336,14 +345,14 @@ function Lookbook() {
 
 function Story() {
   return (
-    <section id="story" className="px-6 md:px-12 py-24 md:py-36">
+    <section id="story" className="px-6 md:px-12 py-24 md:py-32">
       <div className="grid grid-cols-12 gap-8 md:gap-12 items-center">
         <motion.div
           initial={{ opacity: 0, scale: 1.02 }}
           whileInView={{ opacity: 1, scale: 1 }}
           viewport={{ once: true, margin: "-80px" }}
           transition={{ duration: 1.2, ease }}
-          className="col-span-12 md:col-span-6 aspect-[4/5] overflow-hidden"
+          className="col-span-12 md:col-span-6 aspect-[4/5] overflow-hidden border border-border/50"
         >
           <img
             src={story}
@@ -381,7 +390,7 @@ function Story() {
 
           <div className="mt-12 grid grid-cols-3 gap-6 border-t border-border pt-8">
             {[
-              { k: "47", l: "Années" },
+              { k: "48", l: "Années" },
               { k: "32", l: "Tailleurs" },
               { k: "100%", l: "Fait main" },
             ].map((s) => (
@@ -397,7 +406,166 @@ function Story() {
   );
 }
 
+function CustomerReviewsSection() {
+  const { reviews, products } = useStudioStore();
+  const approved = reviews.filter((r) => r.approved);
+  const featured = approved.filter((r) => r.featured);
+  const displayed = (featured.length > 0 ? featured : approved).slice(0, 4);
+
+  if (approved.length === 0) {
+    return null;
+  }
+
+  const avg = approved.reduce((sum, r) => sum + r.rating, 0) / approved.length;
+  const productById = new Map(products.map((p) => [p.id, p]));
+
+  return (
+    <section
+      id="avis"
+      className="px-6 md:px-12 py-20 md:py-28 border-t border-border/70 bg-secondary/25"
+    >
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 md:mb-16">
+        <div>
+          <p className="eyebrow text-muted-foreground">— Avis Clients</p>
+          <h2 className="font-display text-5xl md:text-6xl leading-[1] mt-4">
+            Approuvé par <em className="italic text-accent">nos clients.</em>
+          </h2>
+        </div>
+
+        <div className="flex items-center gap-4 border border-border/80 bg-background/60 px-5 py-3.5 self-start md:self-auto">
+          <div className="font-display text-4xl leading-none">
+            {avg.toFixed(1).replace(".", ",")}
+            <span className="text-xl text-muted-foreground">/5</span>
+          </div>
+          <div>
+            <div className="flex items-center gap-0.5">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <Star
+                  key={n}
+                  className={`h-3.5 w-3.5 ${
+                    n <= Math.round(avg) ? "fill-accent text-accent" : "text-border"
+                  }`}
+                />
+              ))}
+            </div>
+            <p className="eyebrow text-[10px] text-muted-foreground mt-1">
+              Basé sur {approved.length} avis vérifiés
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
+        {displayed.map((review) => {
+          const prod = productById.get(review.productId);
+          return (
+            <article
+              key={review.id}
+              className="flex flex-col justify-between border border-border/70 bg-background/60 p-6 space-y-5"
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-0.5">
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <Star
+                        key={n}
+                        className={`h-3.5 w-3.5 ${
+                          n <= review.rating ? "fill-accent text-accent" : "text-border"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  {review.verified ? (
+                    <span className="eyebrow text-[9px] text-emerald-300">Vérifié</span>
+                  ) : null}
+                </div>
+
+                <h3 className="font-display text-2xl leading-snug">{review.title}</h3>
+                <p className="text-sm text-foreground/70 leading-relaxed">« {review.comment} »</p>
+              </div>
+
+              <div className="pt-4 border-t border-border/50 space-y-3">
+                <p className="eyebrow text-[10px] text-muted-foreground">
+                  {review.authorName} · {review.city}
+                </p>
+
+                {prod ? (
+                  <RouterLink
+                    to={`/product/${prod.id}`}
+                    className="flex items-center gap-2.5 border border-border/60 bg-secondary/40 p-2 hover:border-foreground/50 transition"
+                  >
+                    <img
+                      src={prod.image}
+                      alt={prod.name}
+                      className="h-10 w-8 object-cover shrink-0 bg-muted"
+                    />
+                    <span className="text-xs text-foreground/85 truncate">{prod.name}</span>
+                  </RouterLink>
+                ) : null}
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function Guarantees() {
+  const items = [
+    {
+      icon: Truck,
+      title: "Livraison 24/48H",
+      desc: "Expédition rapide sur les 24 gouvernorats. Gratuite dès 250 DT.",
+    },
+    {
+      icon: RefreshCw,
+      title: "Paiement à la livraison",
+      desc: "Réglez en espèces à la réception. Échange de taille facile sous 7 jours.",
+    },
+    {
+      icon: Award,
+      title: "Confection Tunisienne",
+      desc: "Pièces coupées et assemblées dans nos ateliers de La Marsa depuis 1978.",
+    },
+  ];
+
+  return (
+    <section className="px-6 md:px-12 pb-20">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        {items.map((item) => {
+          const Icon = item.icon;
+          return (
+            <div
+              key={item.title}
+              className="flex items-start gap-4 border border-border/70 bg-secondary/35 p-6"
+            >
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center border border-accent/40 bg-accent/10 text-accent">
+                <Icon className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="font-display text-2xl leading-tight">{item.title}</h3>
+                <p className="mt-2 text-sm text-foreground/65 leading-relaxed">{item.desc}</p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 function Newsletter() {
+  const [email, setEmail] = useState("");
+  const [subscribed, setSubscribed] = useState(false);
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!email.trim()) return;
+    setSubscribed(true);
+    setEmail("");
+  }
+
   return (
     <section
       id="contact"
@@ -417,97 +585,36 @@ function Newsletter() {
         <p className="mt-6 text-foreground/70 max-w-lg mx-auto">
           Nouvelles coupes, essayages privés, éditoriaux. Une lettre par mois, jamais plus.
         </p>
-        <form
-          onSubmit={(e) => e.preventDefault()}
-          className="mt-10 flex flex-col sm:flex-row gap-3 max-w-md mx-auto"
-        >
-          <input
-            type="email"
-            placeholder="votre.email@maison.com"
-            className="flex-1 bg-transparent border-b border-foreground/40 px-1 py-3 focus:outline-none focus:border-foreground placeholder:text-foreground/40"
-            required
-          />
-          <button
-            type="submit"
-            className="group relative bg-primary text-primary-foreground px-7 py-3 eyebrow overflow-hidden"
+
+        {subscribed ? (
+          <div className="mt-10 inline-flex items-center gap-2.5 border border-emerald-500/40 bg-emerald-500/10 px-6 py-3.5 text-sm text-emerald-200">
+            <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+            <span>Merci, votre inscription au carnet de l'atelier est confirmée.</span>
+          </div>
+        ) : (
+          <form
+            onSubmit={handleSubmit}
+            className="mt-10 flex flex-col sm:flex-row gap-3 max-w-md mx-auto"
           >
-            <span className="relative z-10">S'inscrire</span>
-            <span className="absolute inset-0 bg-accent translate-y-full group-hover:translate-y-0 transition-transform duration-500" />
-          </button>
-        </form>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="votre.email@maison.com"
+              className="flex-1 bg-transparent border-b border-foreground/40 px-1 py-3 focus:outline-none focus:border-foreground placeholder:text-foreground/40"
+              required
+            />
+            <button
+              type="submit"
+              className="group relative bg-primary text-primary-foreground px-7 py-3 eyebrow overflow-hidden"
+            >
+              <span className="relative z-10">S'inscrire</span>
+              <span className="absolute inset-0 bg-accent translate-y-full group-hover:translate-y-0 transition-transform duration-500" />
+            </button>
+          </form>
+        )}
       </div>
     </section>
-  );
-}
-
-function Footer() {
-  return (
-    <footer className="px-6 md:px-12 py-16 bg-background border-t border-border">
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-10 md:gap-12">
-        <div className="col-span-2">
-          <div className="font-display text-3xl">
-            Marco Benucci<span className="text-accent">.</span>
-          </div>
-          <p className="mt-5 text-foreground/60 max-w-xs text-sm leading-relaxed">
-            Maison de tailleur. Vestiaire masculin. Tunis, depuis 1978.
-          </p>
-        </div>
-        <div>
-          <div className="eyebrow text-foreground/50 mb-5">Boutique</div>
-          <ul className="space-y-3 text-foreground/80 text-sm">
-            <li>
-              <a href="#" className="hover:text-accent transition">
-                Tailleur
-              </a>
-            </li>
-            <li>
-              <a href="#" className="hover:text-accent transition">
-                Denim
-              </a>
-            </li>
-            <li>
-              <a href="#" className="hover:text-accent transition">
-                Maille
-              </a>
-            </li>
-            <li>
-              <a href="#" className="hover:text-accent transition">
-                Sur-mesure
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div>
-          <div className="eyebrow text-foreground/50 mb-5">Maison</div>
-          <ul className="space-y-3 text-foreground/80 text-sm">
-            <li>
-              <a href="#" className="hover:text-accent transition">
-                Notre histoire
-              </a>
-            </li>
-            <li>
-              <a href="#" className="hover:text-accent transition">
-                Ateliers
-              </a>
-            </li>
-            <li>
-              <a href="#" className="hover:text-accent transition">
-                Boutiques
-              </a>
-            </li>
-            <li>
-              <a href="#" className="hover:text-accent transition">
-                Contact
-              </a>
-            </li>
-          </ul>
-        </div>
-      </div>
-      <div className="mt-16 pt-8 border-t border-border flex flex-col md:flex-row justify-between gap-4 eyebrow text-foreground/50">
-        <span>© 2025 Maison Marco Benucci</span>
-        <span>Tunis · Paris · Milano</span>
-      </div>
-    </footer>
   );
 }
 
@@ -524,10 +631,14 @@ export default function HomePage() {
       <Hero />
       <Marquee />
       <CollectionsSection />
+      <FeaturedProductsSection />
       <Lookbook />
       <Story />
+      <CustomerReviewsSection />
+      <Guarantees />
       <Newsletter />
-      <Footer />
+      <SiteFooter />
+      <WhatsAppButton />
     </main>
   );
 }
